@@ -1,0 +1,17 @@
+name: Build Dashborne
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Clang e LLD
+        run: sudo apt-get update && sudo apt-get install -y clang lld python3
+      - name: Compilar Dashborne
+        run: |
+          DASHBORNE_CC=clang DASHBORNE_LD=ld.lld sh dashborne/build.sh
+      - name: Guardar ficheiro compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: better-display-controls-mod
+          path: dist/Dashborne/extensions/better-display-controls/
