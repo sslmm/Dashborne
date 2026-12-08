@@ -1,7 +1,7 @@
-================================================================================
-BETTER DISPLAY CONTROLS (VERSÃO MODIFICADA: AUTO-SENSOR + AUTO OFFSET HÍBRIDO)
-Para S3XY Dash (OS 6.11.4) + Dashborne
-================================================================================
+
+# BETTER DISPLAY CONTROLS (VERSÃO MODIFICADA: AUTO-SENSOR + AUTO OFFSET HÍBRIDO)
+# Para S3XY Dash (OS 6.11.4) + Dashborne
+
 
 1. O QUE ESTA EXTENSÃO FAZ AGORA (RESUMO DA NOVA LÓGICA)
 --------------------------------------------------------------------------------
