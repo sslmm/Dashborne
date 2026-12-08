@@ -58,11 +58,37 @@ int display_hardware_apply(int brightness,int black) {
         if(base_black<0||base_black>100)return -1;captured=1;
     }
     touched=1;
-    *(int *)helper=brightness;*(float *)((char *)helper+12)=0.0f;
+
+    /* Calcula o offset relativo ao ponto neutro (128 = offset 0) */
+    int offset = brightness - 128;
+
+    /* Calcula a curva dinamica para manter a variacao proporcional ao sensor do carro */
+    int new_min = base_min + offset;
+    if (new_min < DISPLAY_MIN_BRIGHTNESS) new_min = DISPLAY_MIN_BRIGHTNESS;
+    if (new_min > 255) new_min = 255;
+
+    int stock_max = base_min + (int)(100.0f * base_scale);
+    int new_max = stock_max + offset;
+    if (new_max < new_min) new_max = new_min;
+    if (new_max > 255) new_max = 255;
+    float new_scale = (float)(new_max - new_min) / 100.0f;
+
+    /* Atualiza a RAM para que o driver stock use esta curva dinamica continuamente */
+    *(int *)helper = new_min;
+    *(float *)((char *)helper + 12) = new_scale;
+
     if(!screen_on(helper))return 0;
+
+    /* Calcula e aplica o brilho exato para o nivel atual do sensor do carro */
+    int auto_val = display_hardware_stock_level();
+    if (auto_val < 0) auto_val = 0;
+    int target_raw = base_min + (int)(auto_val * base_scale) + offset;
+    if (target_raw < DISPLAY_MIN_BRIGHTNESS) target_raw = DISPLAY_MIN_BRIGHTNESS;
+    if (target_raw > 255) target_raw = 255;
+
     int current=command(0x103,0),ok=current>=0;
-    if(current>=0 && current!=brightness)
-        ok=command(0x102,brightness)>=0 && command(0x103,0)==brightness;
+    if(current>=0 && current!=target_raw)
+        ok=command(0x102,target_raw)>=0 && command(0x103,0)==target_raw;
     if(command(0x191,0)!=black)ok=(command(0x190,black)>=0 && command(0x191,0)==black) && ok;
     if(!ok){display_hardware_restore();return -1;}return 0;
 }
