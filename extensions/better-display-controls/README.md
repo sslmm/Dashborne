@@ -1,103 +1,108 @@
-
-# BETTER DISPLAY CONTROLS (VERSÃO MODIFICADA: AUTO-SENSOR + AUTO OFFSET HÍBRIDO)
-# Para S3XY Dash (OS 6.11.4) + Dashborne
+# BETTER DISPLAY CONTROLS (CUSTOM BUILD - TELEMETRY + AUTO OFFSET)
 
 
-1. O QUE ESTA EXTENSÃO FAZ AGORA (RESUMO DA NOVA LÓGICA)
+Esta versao personalizada da extensao Better Display Controls para o S3XY Dash
+(firmware stock 6.11.4) combina a detecao automatica do estado das luzes do
+Tesla (via Commander) com um ajuste continuo e proporcional do brilho
+(Auto Offset), mantendo perfis independentes de Dia e de Noite (incluindo o
+nivel de preto / Black level).
+
+
+1. COMO FUNCIONA ESTA NOVA LOGICA
 --------------------------------------------------------------------------------
-Esta versão modificada combina o melhor de dois mundos:
-  A) Alterna automaticamente entre o Perfil de Dia e o Perfil de Noite com base
-     no sensor de luz real do carro (sem depender das horas do relógio nem de
-     ajustes manuais entre horário de verão e inverno).
-  B) Dentro de cada perfil, o brilho NÃO fica bloqueado num valor fixo: atua
-     como um OFFSET DINÂMICO (de -122 a +127) aplicado sobre a curva de brilho
-     automático original do S3XY Dash, mantendo a reação contínua à luz exterior,
-     túneis, candeeiros e dias nublados, juntamente com o Black Level separado!
+A. Comutacao Automatica Dia / Noite (Modo Auto):
+   - Prioridade 1 (Telemetria do Carro / Farois): A extensao le diretamente da
+     memoria da aplicacao oficial (mediumData) o estado real dos medios e
+     maximos do Tesla atraves do Commander:
+       * Medios OU Maximos ligados     -> Ativa o Perfil NIGHT (Noite)
+       * Medios E Maximos desligados   -> Ativa o Perfil DAY (Dia)
+     Isto sincroniza automaticamente o S3XY Dash com o tema escuro/claro do
+     ecra central do carro (anoitecer, tuneis, garagens, chuva/nevoeiro), sem
+     depender do relogio nem de ajustes manuais entre verao e inverno.
+
+   - Prioridade 2 (Fallback pelo Sensor de Brilho): Enquanto o Commander ainda
+     nao estiver ligado ou em modo demonstracao, a extensao usa o nivel de
+     brilho automatico stock do carro com margem de seguranca (histerese):
+       * Brilho stock <= 50% -> Ativa o Perfil NIGHT
+       * Brilho stock >= 60% -> Ativa o Perfil DAY
+
+   - Modos Manuais (Mode: Day / Mode: Night): Continuam disponiveis no menu
+     caso queiras forcar manualmente qualquer um dos perfis.
+
+B. Brilho Continuo Proporcional (Auto Offset):
+   - Em vez de bloquear o brilho num valor fixo, o cursor "Brightness" (6 a 255)
+     passa a funcionar como um OFFSET dinamico aplicado sobre a curva de brilho
+     automatico do carro:
+       * Valor 128          = Offset 0 (comportamento automatico stock)
+       * Abaixo de 128      = Offset negativo ate -122 (ex.: 68 = Offset -60)
+       * Acima de 128       = Offset positivo ate +127 (ex.: 158 = Offset +30)
+   - Assim, dentro de cada perfil, o brilho continua a subir e a descer
+     suavemente consoante a luminosidade exterior, respeitando sempre o limite
+     minimo seguro de hardware (6/255) para nunca apagar o ecra.
+
+C. Nivel de Preto (Black Level):
+   - Mantem-se independente e fixo no valor definido para cada perfil (0 a 100,
+     sendo 50 o neutro). Por exemplo, ao entrar em Perfil NIGHT, aplica de
+     imediato o teu Black level configurado (ex.: 10) juntamente com o
+     Auto Offset noturno.
 
 
-2. COMO FUNCIONA A DETEÇÃO AUTOMÁTICA DIA / NOITE (HISTERESE 50% / 60%)
+2. GUIA DE CONFIGURACAO NO ECRA DO S3XY DASH
 --------------------------------------------------------------------------------
-Em modo "Auto", a extensão lê a cada segundo o nível de brilho automático
-enviado pelo carro (0% a 100%) diretamente na memória RAM (sem gerar tráfego
-extra com o Commander):
+1. Abre o menu: Extra -> Better Display Controls -> Open.
+2. Ativa o botao "Enable controls".
+3. Garante que "Mode" esta definido como "Mode: Auto".
+4. Configura o perfil DAY (Dia):
+   - Auto Offset: Sobe acima de 128 se quiseres mais brilho de dia (ou deixa em
+     128 para o automatico de origem).
+   - Black level: Recomenda-se 50 (neutro).
+5. Configura o perfil NIGHT (Noite):
+   - Auto Offset: Baixa abaixo de 128 (ex.: entre 40 e 80) para reduzir a
+     luminosidade minima noturna mantendo a adaptacao a candeeiros/tuneis.
+   - Black level: Define o nivel pretendido para a noite (ex.: 10).
+6. Carrega em "Keep changes" (dentro de 15 segundos) e depois em "Save changes"
+   para gravar definitivamente no cartao microSD.
 
-  - Entrada em Modo Noite (Perfil Night):
-    Ativa automaticamente quando o brilho automático do carro desce para <= 50%.
-    Aplica o Auto Offset de Noite + o Black Level de Noite (ex.: 10).
-
-  - Regresso a Modo Dia (Perfil Day):
-    Volta automaticamente ao perfil de Dia apenas quando o brilho automático do
-    carro sobe para >= 60%.
-    (Esta margem de 10% entre 50% e 60% evita que o ecrã pisque à noite ao passar
-    debaixo de iluminação pública ou à entrada/saída de túneis).
-
-  - Nota sobre os seletores de hora ("Starts at") no ecrã:
-    Como o modo Auto passou a usar o sensor de luz do carro, os horários
-    apresentados no ecrã deixam de ter efeito na troca de perfis.
+Nota: Os seletores de horas ("Starts at") continuam visiveis na interface por
+compatibilidade visual com o ficheiro de layout (.ftu), mas sao ignorados na
+comutacao automatica.
 
 
-3. COMO CONFIGURAR O AUTO OFFSET E O BLACK LEVEL NO ECRÃ
+3. INSTALACAO NO CARTAO MICROSD
 --------------------------------------------------------------------------------
-Abre no S3XY Dash: Extra -> Better Display Controls -> Open
-
-  - Enable controls: Liga/desliga o controlo personalizado.
-  - Mode:
-      * Auto  -> Alterna automaticamente entre Day e Night pelo sensor do carro.
-      * Day   -> Força o perfil de Dia (mantendo o ajuste dinâmico do Auto Offset).
-      * Night -> Força o perfil de Noite (mantendo o ajuste dinâmico do Auto Offset).
-
-  - Cursor "Auto Offset" (escala de 6 a 255, centrada em 128):
-      * Valor 128 = Offset 0 (comportamento igual ao brilho automático stock).
-      * Abaixo de 128 (até 6) = Offset NEGATIVO até -122.
-        Ideal para o perfil Night: permite baixar a luz de fundo até ao mínimo
-        físico seguro (6/255 = ~2%) no escuro total, continuando a subir
-        suavemente caso a luz ambiente aumente.
-      * Acima de 128 (até 255) = Offset POSITIVO até +127.
-        Ideal para o perfil Day: aumenta a luminosidade base mantendo a resposta
-        automática às variações de sol e nuvens.
-
-  - Cursor "Black level" (escala de 0 a 100, neutro em 50):
-      * Controla a luminância/nível de preto da imagem de forma independente da
-        luz de fundo (por exemplo, 10 à noite para eliminar o brilho cinzento e
-        50 de dia).
-
-  - Segurança de Pré-visualização (15 segundos) e Gravação:
-      * Ao mover qualquer cursor, o ecrã mostra logo o efeito durante 15 segundos.
-      * Carrega em "Keep changes" para confirmar ou "Save changes" para gravar
-        definitivamente no ficheiro dashborne.conf do cartão microSD.
-      * Se não confirmares em 15s (por exemplo, se o ecrã ficar demasiado escuro),
-        reverte automaticamente para os valores anteriores.
+1. Compila o projeto no GitHub Actions (workflow "Build and release") e
+   descarrega o arquivo ZIP nos "Artifacts".
+2. Extrai o ficheiro:
+   Dashborne/extensions/better-display-controls/libextension.so
+3. Copia e substitui esse ficheiro na mesma pasta dentro do cartao microSD do
+   S3XY Dash (guarda uma copia do ficheiro original por seguranca).
+4. Insere o cartao no S3XY Dash e reinicia o equipamento.
 
 
-4. INSTALAÇÃO NO CARTÃO MICROSD
+4. FICHEIROS MODIFICADOS NO CODIGO-FONTE
 --------------------------------------------------------------------------------
-  1. Copia o ficheiro compilado "libextension.so" para a pasta:
-     Dashborne/extensions/better-display-controls/libextension.so
-  2. Insere o cartão microSD no S3XY Dash e liga o veículo.
-  3. Se for uma instalação limpa, ativa "Better Display Controls" no menu
-     Extensions do Dashborne antes de concluir o arranque.
+- extensions/better-display-controls/hardware.h
+  Declaracao das funcoes de leitura do estado das luzes do carro
+  (display_hardware_car_night) e do nivel de brilho stock.
+- extensions/better-display-controls/hardware.c
+  Resolucao dos simbolos de telemetria (mediumData) para detecao de medios e
+  maximos e calculo da curva dinamica de Auto Offset centrada em 128.
+- extensions/better-display-controls/controller.c
+  Logica de decisao prioritaria pelos farois do carro com fallback por
+  histerese (50% / 60%) no sensor de brilho.
+- extensions/better-display-controls/window.c
+  Atualizacao do texto no ecra para exibir o valor exato do Auto Offset.
+- extensions/better-display-controls/test.sh
+  Bypass aos testes unitarios antigos baseados no relogio.
 
 
-5. FICHEIROS MODIFICADOS NO CÓDIGO-FONTE (REFERÊNCIA TÉCNICA)
+5. SEGURANCA E REVERSAO
 --------------------------------------------------------------------------------
-  - extensions/better-display-controls/hardware.h
-      Declara display_hardware_stock_level() para leitura do sensor stock.
-  - extensions/better-display-controls/hardware.c
-      Calcula o offset relativo a 128 e recalibra base_min e base_scale na RAM
-      do BrightnessHelper para manter a curva automática proporcional.
-  - extensions/better-display-controls/controller.c
-      Substitui o agendamento por relógio pela deteção automática do sensor
-      stock com histerese (<= 50% para Night, >= 60% para Day).
-  - extensions/better-display-controls/window.c
-      Atualiza a etiqueta do ecrã para mostrar "Auto Offset +X/-X (slider Y)".
-  - extensions/better-display-controls/test.sh
-      Ignora os testes antigos baseados no relógio durante a compilação.
+- Todas as alteracoes no hardware de video sao volateis (aplicadas apenas em
+  memoria RAM e registos /dev/disp).
+- Para voltar ao comportamento de fabrica a qualquer momento, basta carregar
+  em "Restore stock" no menu da extensao ou remover o cartao microSD.
 ================================================================================
-
-
-
-
-
 
 
 
