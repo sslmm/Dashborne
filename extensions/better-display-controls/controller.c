@@ -51,15 +51,22 @@ void display_tick(void) {
             /* Modo manual: 1 = Day (profile 0), 2 = Night (profile 1) */
             profile = display_settings.mode - 1;
         } else {
-            /* Modo Auto: usa o sensor de brilho do carro com histerese (30% / 40%) */
-            int stock_lvl = display_hardware_stock_level();
-            if(stock_lvl >= 0) {
-                if(auto_is_night) {
-                    if(stock_lvl >= 40) auto_is_night = 0;
-                } else {
-                    if(stock_lvl <= 30) auto_is_night = 1;
-                }
+            /* 1. Se o carro estiver em Drive ou Reverse, o estado dos farois (medios/maximos) manda */
+            int driving_night = display_hardware_driving_night();
+            if(driving_night >= 0) {
+                auto_is_night = driving_night;
                 profile = auto_is_night;
+            } else {
+                /* 2. Em Park/Neutral (ou sem Commander), usa o sensor de brilho com histerese (30% / 40%) */
+                int stock_lvl = display_hardware_stock_level();
+                if(stock_lvl >= 0) {
+                    if(auto_is_night) {
+                        if(stock_lvl >= 40) auto_is_night = 0;
+                    } else {
+                        if(stock_lvl <= 30) auto_is_night = 1;
+                    }
+                    profile = auto_is_night;
+                }
             }
         }
     }
@@ -67,7 +74,7 @@ void display_tick(void) {
     if(!display_settings.enabled || profile<0) {
         if(display_hardware_restore()) {display_status="Could not restore display. Tap Restore stock to retry.";return;}
         display_active=-1;
-        display_status=error?error:display_settings.enabled?"Waiting for car brightness sensor...":"Stock display controls";
+        display_status=error?error:display_settings.enabled?"Waiting for car telemetry/sensor...":"Stock display controls";
         return;
     }
     struct display_profile p=profile?display_settings.night:display_settings.day;
@@ -76,7 +83,7 @@ void display_tick(void) {
         error=display_status="Display adjustment failed; stock restore requested.";
         if(host)host->log(host,"better-display-controls: readback failed; adjustments disabled");return;
     }
-    if(display_active!=profile && host)host->log(host,profile?"better-display-controls: night profile (auto-sensor)":"better-display-controls: day profile (auto-sensor)");
+    if(display_active!=profile && host)host->log(host,profile?"better-display-controls: night profile (auto)":"better-display-controls: day profile (auto)");
     display_active=profile;display_status=error?error:profile?"Night profile active":"Day profile active";
 }
 void display_changed(void) {error=0;display_dirty=1;display_tick();}
