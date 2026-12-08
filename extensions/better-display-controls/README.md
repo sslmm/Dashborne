@@ -1,90 +1,103 @@
 # BETTER DISPLAY CONTROLS (CUSTOM BUILD - TELEMETRY + AUTO OFFSET)
 
 
-1. O QUE FAZ ESTA VERSAO MODIFICADA?
-------------------------------------------------------------------------
-Na versao original da extensao, o modo "Auto" mudava entre brilho fixo de
-Dia e Noite com base nas horas do relogio. Nesta versao modificada, a
-extensao combina duas funcionalidades num sistema hibrido e sem flickering:
 
-  A) Detecao Automatica Dia/Noite pelo Sensor do Carro (Histerese):
-     - A extensao le o nivel de luminosidade automatico enviado pelo
-       Tesla ao S3XY Dash (0 a 100%) a cada segundo, tanto em Drive como
-       em Park e independentemente de os farois estarem ligados.
-     - Entra em Perfil NIGHT quando o nivel desce para <= 30%.
-     - Volta ao Perfil DAY quando o nivel sobe para >= 40%.
-     - A margem de 10% entre 30% e 40% evita que o ecra pisque ao passar
-       debaixo de candeeiros ou em transicoes de sombra.
+1. RESUMO DA NOVA LÓGICA DE FUNCIONAMENTO
+--------------------------------------------------------------------------------
+Esta versão modificada da extensão 'better-display-controls' combina o melhor 
+de dois mundos: a deteção inteligente de condução/ambiente do veículo para 
+alternar entre os perfis Dia e Noite (e respetivos níveis de preto) e o ajuste 
+contínuo de brilho dinâmico (Auto Offset) em todas as situações.
 
-  B) Brilho Dinamico ("Auto Offset") dentro de cada Perfil:
-     - O brilho nao fica congelado num valor fixo. O cursor (slider) de
-       brilho passa a funcionar como um desvio (offset) aplicado sobre a
-       curva automatica do carro, permitindo ir muito alem do limite
-       original de +/-40 do S3XY Dash.
-     - O ponto neutro (Offset 0) corresponde ao valor 128 no slider.
-     - Valores abaixo de 128 (ate 6) aplicam um offset negativo ate -122
-       (ideal para conduzir a noite sem encandear, mantendo variacao suave).
-     - Valores acima de 128 (ate 255) aplicam um offset positivo ate +127
-       (ideal para reforcar a visibilidade sob luz solar intensa).
-     - A escala na memoria RAM do driver stock e mantida a 0.0f para
-       eliminar qualquer cintilacao (flickering) concorrente.
+A. ESCOLHA DO PERFIL (DAY vs. NIGHT + BLACK LEVEL) NO MODO "AUTO":
+   - Em Drive (D) ou Reverse (R):
+     A extensão lê a telemetria real do Tesla (via Commander). Se os médios 
+     ou máximos estiverem ligados, ativa imediatamente o perfil NIGHT (aplicando 
+     o teu Black level noturno, ex.: 10). Se os faróis estiverem desligados, 
+     ativa o perfil DAY.
+   - Em Park (P), Neutral (N) ou sem Commander ligado:
+     A extensão utiliza o sensor de luminosidade automático do carro com 
+     histerese inteligente:
+       * <= 30%: Ativa o perfil NIGHT.
+       * >= 40%: Regressa ao perfil DAY.
+     (Esta margem de 10% evita que o ecrã pisque em zonas de sombra).
 
-  C) Nivel de Preto (Black Level) Independente:
-     - Cada perfil (Day e Night) mantem o seu proprio valor de Black Level
-       (0 a 100, sendo 50 o valor neutro).
-     - Ao mudar automaticamente para o perfil Night (<= 30%), aplica de
-       imediato o teu Black Level noturno (ex: 10) em conjunto com o
-       Auto Offset negativo.
+B. AJUSTE CONTÍNUO DE BRILHO (AUTO OFFSET DINÂMICO - SEM FLICKERING):
+   - Em QUALQUER mudança (Park, Neutral, Reverse ou Drive) e independentemente 
+     de o perfil ativo ser Day ou Night, o brilho NÃO fica fixo.
+   - A extensão lê continuamente o nível de luz automático enviado pelo carro 
+     e aplica-lhe o teu 'Auto Offset' configurado para esse perfil.
+   - A escala nativa do controlador em RAM é bloqueada a 0.0f para impedir que 
+     o sistema original entre em conflito com a extensão (eliminando 100% do 
+     flickering/cintilação).
 
 
-2. COMO CONFIGURAR NO ECRA DO S3XY DASH
-------------------------------------------------------------------------
-1. Abre o menu Extra (icone da estrela no canto inferior direito) ->
-   Better Display Controls -> Open.
-2. Toca em "Enable controls" para ativar o controlo personalizado.
-3. Garante que o botao "Mode" esta definido como "Mode: Auto" (podes
-   tambem selecionar "Mode: Day" ou "Mode: Night" para forcar um perfil).
-4. Ajusta os cursores de cada perfil:
-   - Auto Offset (slider 6 a 255):
-       * 128 = Offset 0 (comportamento automatico original)
-       * < 128 = Offset negativo (ex: slider 68 = Auto Offset -60)
-       * > 128 = Offset positivo (ex: slider 168 = Auto Offset +40)
-   - Black level (0 a 100):
-       * 50 = Neutro (recomendado para Dia)
-       * 10 = Escurecimento profundo (recomendado para Noite)
-   - Nota: Os seletores "Starts at" (horas) permanecem visiveis na
-     interface grafica mas sao ignorados pelo modo Auto atual.
-5. Sempre que alteras um cursor, tens 15 segundos para confirmar em
-   "Keep changes". Caso contrario, o ecra reverte por seguranca.
-6. Toca em "Save changes" para gravar definitivamente no cartao microSD.
+2. COMO CONFIGURAR NO ECRÃ DO S3XY DASH
+--------------------------------------------------------------------------------
+Acede a: Extra -> Better Display Controls -> Open
+
+- Enable controls:
+  Ativa ou desativa a extensão (por defeito vem desligada numa instalação nova).
+
+- Mode:
+  * Mode: Auto  -> Alterna automaticamente entre Day e Night (consoante faróis 
+                   em D/R ou sensor 30%/40% em P/N) e aplica o Auto Offset.
+  * Mode: Day   -> Força o perfil de Dia (mantendo o Auto Offset de Dia).
+  * Mode: Night -> Força o perfil de Noite (mantendo o Auto Offset de Noite).
+
+- Auto Offset (Slider de Brilho de 6 a 255):
+  O ponto neutro (Offset 0 = brilho idêntico ao de fábrica) é o valor 128.
+  * Abaixo de 128 (até 6): Aplica um offset NEGATIVO até -122 (ideal para o 
+    perfil Night, baixando até ao mínimo seguro raw 6/255 no escuro total, mas 
+    subindo suavemente sob iluminação pública ou túneis iluminados).
+  * Acima de 128 (até 255): Aplica um offset POSITIVO até +127 (ideal para o 
+    perfil Day).
+
+- Black level (0 a 100, neutro = 50):
+  Controla a luminância/contraste da imagem de forma independente da luz de 
+  fundo. Mantém o valor exato configurado para o perfil ativo (ex.: 10 à noite, 
+  50 de dia).
+
+- Pré-visualização e Gravação:
+  * Sempre que moves um slider, tens 15 segundos para tocar em 'Keep changes'; 
+    caso contrário, o ecrã reverte automaticamente por segurança.
+  * Toca em 'Save changes' para gravar definitivamente no cartão microSD.
 
 
-3. INSTALACAO NO CARTAO MICROSD
-------------------------------------------------------------------------
-1. Copia o ficheiro compilado "libextension.so" para a pasta:
-   Dashborne/extensions/better-display-controls/libextension.so
-2. As configuracoes sao guardadas automaticamente na raiz do cartao no
-   ficheiro "dashborne.conf" (chaves display.day.brightness,
-   display.night.brightness, display.day.black, display.night.black).
+3. FICHEIROS ALTERADOS NO REPOSITÓRIO
+--------------------------------------------------------------------------------
+- hardware.h:
+  Adicionada a função display_hardware_driving_night() para leitura do estado 
+  dos faróis e mudanças.
 
+- hardware.c:
+  Implementada a leitura da telemetria do Commander (mediumData: mudanças 0x00, 
+  médios 0x5e e máximos 0x5f) para Drive/Reverse, e o cálculo dinâmico do 
+  Auto Offset (centrado em 128) com scale = 0.0f para evitar flickering.
 
-4. RESUMO TECNICO DOS FICHEIROS ALTERADOS
-------------------------------------------------------------------------
-- hardware.h / hardware.c:
-  Adicionada a funcao display_hardware_stock_level() para ler o sensor
-  de luminosidade automatico do BrightnessHelper. Em display_hardware_apply(),
-  calcula target_raw = base_min + (auto_val * base_scale) + (brightness - 128),
-  limitado entre 6 e 255, mantendo scale = 0.0f na RAM para evitar flickering.
 - controller.c:
-  Substituida a logica baseada no relogio local (display_profile_at) pela
-  leitura continua do sensor de luz do carro com histerese (<= 30% Night /
-  >= 40% Day).
+  Implementada a lógica híbrida: prioridade aos faróis em Drive/Reverse e 
+  fallback para o sensor de luminosidade (30% / 40%) em Park/Neutral.
+
 - window.c:
-  Atualizada a etiqueta do cursor de brilho para exibir "Auto Offset %+d
-  (slider %d)" em tempo real.
+  Atualizada a etiqueta da interface para exibir o valor exato do Auto Offset 
+  em tempo real ("Auto Offset  %+d  (slider %d)").
+
+- extension.c:
+  Mantido no estado original limpo (sem cópia automática de ficheiros).
+
 - test.sh:
-  Ajustado para ignorar os testes unitarios antigos baseados no relogio.
-========================================================================
+  Ajustado para ignorar os testes unitários antigos baseados no relógio.
+
+
+4. INSTALAÇÃO NO CARTÃO MICROSD
+--------------------------------------------------------------------------------
+1. Compila o projeto no GitHub Actions ('Build and release').
+2. Extrai o ficheiro 'libextension.so' de dentro do pacote gerado.
+3. No cartão microSD (formatado em FAT32), substitui o ficheiro em:
+   Dashborne/extensions/better-display-controls/libextension.so
+4. Reinicia o S3XY Dash e ativa a extensão nas definições do Dashborne.
+================================================================================
 
 
 
