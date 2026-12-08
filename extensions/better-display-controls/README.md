@@ -1,3 +1,109 @@
+================================================================================
+BETTER DISPLAY CONTROLS (CUSTOM AUTO-SENSOR MOD) - README
+================================================================================
+
+Extensão modificada para S3XY Dash (Dashborne - Stock OS 6.11.4).
+Permite o controlo direto do brilho (backlight) e do nível de preto (black level)
+com perfis separados para Dia e Noite, alternados automaticamente com base no
+sensor de luminosidade do carro (em vez das horas do relógio).
+
+
+--------------------------------------------------------------------------------
+1. COMO FUNCIONA ESTA NOVA LÓGICA
+--------------------------------------------------------------------------------
+Na versão original da extensão, o modo "Auto" alternava entre Dia e Noite com
+base num horário fixo no relógio do aparelho, exigindo ajustes manuais ao longo
+do ano (verão/inverno) e ignorando túneis ou garagens.
+
+Nesta versão modificada:
+- O modo "Auto" lê a cada segundo o nível de brilho automático enviado pelo
+  sistema original (stock) do carro (escala de 0 a 100).
+- Não depende do relógio nem de ligação à internet para sincronizar a hora.
+- Inclui proteção anti-oscilação (histerese) para evitar que o ecrã pisque ao
+  passar sob candeeiros de rua ou à entrada/saída de túneis:
+    * Ativa o perfil NIGHT: quando o nível stock desce para <= 25%.
+    * Volta ao perfil DAY:   quando o nível stock sobe para >= 35%.
+
+
+--------------------------------------------------------------------------------
+2. CONTROLOS NO ECRÃ (Extra -> Better Display Controls -> Open)
+--------------------------------------------------------------------------------
+- Enable controls:
+  Ativa ou desativa a extensão. Se estiver desativada, o ecrã funciona 100%
+  com o comportamento original de fábrica.
+
+- Mode (Auto / Day / Night):
+  * Auto:  Alterna automaticamente entre o perfil Day e o perfil Night consoante
+           a luz detetada pelo carro (limiares 25% / 35%).
+  * Day:   Força manualmente o perfil de Dia.
+  * Night: Força manualmente o perfil de Noite.
+
+- Perfis Day e Night (100% personalizáveis pelo utilizador):
+  * Brightness (6 a 255): Define a intensidade real da luz de fundo (backlight).
+    Permite baixar até ~2% (nível raw 6), muito abaixo do mínimo de fábrica.
+    (O nível 0 fica reservado para desligar o ecrã quando o carro adormece).
+  * Black level (0 a 100): Controla a luminância/nível de preto da imagem
+    (50 é o valor neutro; valores mais baixos como 10 escurecem bastante o
+    ecrã para condução noturna).
+  * Starts at: Mantido na interface por compatibilidade visual com o ficheiro
+    de layout (.ftu), mas ignorado pelo modo Auto nesta versão.
+
+- Pré-visualização segura (15 segundos):
+  Ao mover qualquer cursor (Brightness ou Black level), o ecrã aplica logo a
+  alteração e seleciona temporariamente esse perfil para pré-visualização.
+  Tens 15 segundos para carregar em "Keep changes". Se não confirmares, o ecrã
+  reverte automaticamente para os valores anteriores (evitando que o ecrã fique
+  ilegível por acidente).
+
+- Save changes / Restore stock:
+  * Save changes: Guarda as definições no ficheiro dashborne.conf do cartão SD.
+  * Restore stock: Desliga a extensão e repõe imediatamente o controlo de
+    brilho e nível de preto originais do S3XY Dash.
+
+
+--------------------------------------------------------------------------------
+3. FICHEIROS MODIFICADOS NO CÓDIGO-FONTE
+--------------------------------------------------------------------------------
+Para compilar esta versão a partir do repositório original (oliexe/Dashborne):
+- Modificados:
+    * extensions/better-display-controls/hardware.h
+    * extensions/better-display-controls/hardware.c
+    * extensions/better-display-controls/controller.c
+- Mantidos intactos (originais):
+    * model.h, model.c, settings.c, window.c, extension.c, memory.c, assets/
+
+Nota para afinação futura:
+Caso pretendas ajustar a sensibilidade da troca automática entre Dia e Noite,
+edita os valores "stock_lvl <= 25" e "stock_lvl >= 35" no ficheiro controller.c
+antes de compilar.
+
+
+--------------------------------------------------------------------------------
+4. CONFIGURAÇÃO NO CARTÃO MICROSD (dashborne.conf)
+--------------------------------------------------------------------------------
+As definições são guardadas na raiz do cartão microSD em "dashborne.conf":
+
+  display.enabled          = 0 (desativado) ou 1 (ativo)
+  display.mode             = 0 (Auto), 1 (Day), 2 (Night)
+  display.day.brightness   = 6 a 255 (padrão: 160)
+  display.day.black        = 0 a 100 (padrão: 50)
+  display.night.brightness = 6 a 255 (padrão: 16)
+  display.night.black      = 0 a 100 (padrão: 50)
+  display.day_start        = 420 (mantido apenas por compatibilidade)
+  display.night_start      = 1200 (mantido apenas por compatibilidade)
+
+Nota: Todas as alterações no controlador de ecrã são voláteis na memória RAM.
+Se removeres o cartão microSD e reiniciares o S3XY Dash, o aparelho volta
+imediatamente ao comportamento original de fábrica.
+================================================================================
+
+
+
+
+
+
+
+# ORIGINAL README BELLOW:
 # Better Display Controls
 
 Direct backlight control and separate day/night profiles for stock OS **6.11.4**.
