@@ -33,7 +33,8 @@ static void render(void *s) {
     int starts[2]={display_settings.day_start,display_settings.night_start};
     for(int i=0;i<2;i++) {
         struct display_profile v=profiles[i];
-        snprintf(line,sizeof(line),"Brightness  %d.%d%%  (%d/255)",v.brightness*100/255,(v.brightness*1000/255)%10,v.brightness);
+        int off = v.brightness - 128;
+        snprintf(line,sizeof(line),"Auto Offset  %+d  (slider %d)", off, v.brightness);
         label(s,599530+i*10,line);
         snprintf(line,sizeof(line),"Black level  %d",v.black);label(s,599531+i*10,line);
         snprintf(line,sizeof(line),"Starts at  %02d:%02d",starts[i]/60,starts[i]%60);label(s,599532+i*10,line);
