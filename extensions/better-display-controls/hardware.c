@@ -9,6 +9,15 @@ static int (*screen_on)(const void *);
 static int captured,touched,base_min,base_black;
 static float base_scale;
 
+/* Ponteiros para ler o estado real das luzes do Tesla (mediumData) */
+static const volatile unsigned char *medium_data, *paired_addr, *demo_mode;
+static const volatile unsigned short *status_flags;
+static int (*is_connected_to)(const void *);
+
+static int word_at(const volatile unsigned char *p, unsigned int offset) {
+    return *(const volatile int *)(p + offset);
+}
+
 static int fingerprint(const char *path,unsigned int expected_size,unsigned long expected_crc) {
     int f=open(path,0);if(f<0)return 0;
     unsigned char b[4096];unsigned int size=0;unsigned long crc=0;int n;
@@ -30,8 +39,26 @@ int display_hardware_bind(const struct dashborne_host *h) {
     helper=instance();if(!helper)return -1;
     int min=*(int *)helper,max=((int *)helper)[1];float scale=*(float *)((char *)helper+12);
     if(min<0||min>254||max!=100||scale<0.009f||scale>2.56f)return -1;
+
+    /* Liga tambem aos simbolos de telemetria do Commander (opcional com fallback) */
+    medium_data = h->resolve(h->official_library, "mediumData");
+    paired_addr = h->resolve(h->official_library, "_ZN10InitSystem21commander_paired_addrB5cxx11E");
+    status_flags = h->resolve(h->official_library, "_ZN10InitSystem13status_flags_E");
+    demo_mode = h->resolve(h->official_library, "_ZN13WdgDataSource16DEMO_MODE_ACTIVEE");
+    *(void **)(&is_connected_to) = h->resolve(h->official_library, "_ZN10InitSystem13isConnectedToERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEE");
+
     int raw=command(0x103,0),black=command(0x191,0);
     return raw>=0&&raw<=255&&black>=0&&black<=100?0:-1;
+}
+int display_hardware_car_night(void) {
+    if(!medium_data || !paired_addr || !status_flags || !demo_mode || !is_connected_to) return -1;
+    int connected = !*demo_mode && word_at(paired_addr, 4) > 0 && is_connected_to((const void *)paired_addr) && !(*status_flags & 0x30);
+    if(!connected) return -1;
+    unsigned int low = medium_data[0x5e], high = medium_data[0x5f];
+    if(low <= 1 && high <= 1) {
+        return (low == 1 || high == 1) ? 1 : 0;
+    }
+    return -1;
 }
 int display_hardware_stock_level(void) {
     if(!helper || !stock_brightness)return -1;
