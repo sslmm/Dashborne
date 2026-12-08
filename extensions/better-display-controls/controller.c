@@ -15,6 +15,8 @@ static const char *error;
 static struct display_settings before_preview;
 static int preview_pending,before_dirty;
 static long preview_deadline;
+static int auto_is_night = 0;
+
 static long monotonic(void) {struct display_timespec t;return clock_gettime(1,&t)?-1:t.sec;}
 int display_preview_seconds(void) {
     if(!preview_pending)return 0;
@@ -36,16 +38,36 @@ static void (*old_create)(void *),(*old_destroy)(void *),(*old_delete)(void *);
 static int (*old_timer)(void *,int),(*old_secondary)(void *,int);
 static void (*add_timer)(void *,int,int),(*remove_timer)(void *,int);
 #define TIMER 97520
+
 void display_tick(void) {
     if(preview_pending && !display_preview_seconds()){display_preview_cancel();return;}
     long now=time(0);struct native_tm t;display_minute=-1;
     if(now>=1577836800L && localtime_r(&now,&t) && t.hour>=0&&t.hour<24&&t.min>=0&&t.min<60)
         display_minute=t.hour*60+t.min;
-    int profile=display_profile_at(&display_settings,display_minute);
+
+    int profile = -1;
+    if(display_valid(&display_settings)) {
+        if(display_settings.mode > 0) {
+            /* Modo manual: 1 = Day (profile 0), 2 = Night (profile 1) */
+            profile = display_settings.mode - 1;
+        } else {
+            /* Modo Auto: usa o sensor de luz stock do carro com histerese (25% / 35%) */
+            int stock_lvl = display_hardware_stock_level();
+            if(stock_lvl >= 0) {
+                if(auto_is_night) {
+                    if(stock_lvl >= 35) auto_is_night = 0;
+                } else {
+                    if(stock_lvl <= 25) auto_is_night = 1;
+                }
+                profile = auto_is_night;
+            }
+        }
+    }
+
     if(!display_settings.enabled || profile<0) {
         if(display_hardware_restore()) {display_status="Could not restore display. Tap Restore stock to retry.";return;}
         display_active=-1;
-        display_status=error?error:display_settings.enabled?"Waiting for the DASH clock. Choose Day or Night to use manually.":"Stock display controls";
+        display_status=error?error:display_settings.enabled?"Waiting for car brightness sensor...":"Stock display controls";
         return;
     }
     struct display_profile p=profile?display_settings.night:display_settings.day;
@@ -54,12 +76,11 @@ void display_tick(void) {
         error=display_status="Display adjustment failed; stock restore requested.";
         if(host)host->log(host,"better-display-controls: readback failed; adjustments disabled");return;
     }
-    if(display_active!=profile && host)host->log(host,profile?"better-display-controls: night profile":"better-display-controls: day profile");
+    if(display_active!=profile && host)host->log(host,profile?"better-display-controls: night profile (auto-sensor)":"better-display-controls: day profile (auto-sensor)");
     display_active=profile;display_status=error?error:profile?"Night profile active":"Day profile active";
 }
 void display_changed(void) {error=0;display_dirty=1;display_tick();}
 int display_save(void) {
-    /* A wall-clock correction must not extend a potentially unreadable preview. */
     display_tick();
     if(!display_settings_save(&display_settings)){error=display_status="Could not save to microSD. Retry Save.";return 0;}
     preview_pending=0;display_dirty=0;error=0;display_tick();return 1;
