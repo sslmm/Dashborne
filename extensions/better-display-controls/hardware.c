@@ -8,8 +8,7 @@ static int (*stock_brightness)(const void *);
 static int (*screen_on)(const void *);
 static int captured,touched,base_min,base_black;
 static float base_scale;
-/* This helper layout is checked against the live 6.11.4 hardware library.
-   No stock preference setters are called: only RAM calibration and /dev/disp. */
+
 static int fingerprint(const char *path,unsigned int expected_size,unsigned long expected_crc) {
     int f=open(path,0);if(f<0)return 0;
     unsigned char b[4096];unsigned int size=0;unsigned long crc=0;int n;
@@ -34,11 +33,17 @@ int display_hardware_bind(const struct dashborne_host *h) {
     int raw=command(0x103,0),black=command(0x191,0);
     return raw>=0&&raw<=255&&black>=0&&black<=100?0:-1;
 }
+int display_hardware_stock_level(void) {
+    if(!helper || !stock_brightness)return -1;
+    int value=stock_brightness(helper);
+    if(value<0)value=0;
+    if(value>100)value=100;
+    return value;
+}
 int display_hardware_restore(void) {
     if(!touched)return 0;
     *(int *)helper=base_min;*(float *)((char *)helper+12)=base_scale;
     int ok=command(0x190,base_black)>=0 && command(0x191,0)==base_black;
-    /* Keep the most recent stock requested level, and never wake a sleeping LCD. */
     if(screen_on(helper)) {
         int value=stock_brightness(helper);if(value<0)value=0;if(value>100)value=100;
         int raw=base_min+(int)(value*base_scale);
@@ -53,11 +58,7 @@ int display_hardware_apply(int brightness,int black) {
         if(base_black<0||base_black>100)return -1;captured=1;
     }
     touched=1;
-    /* Stock updates and wake-up now map to this raw level, without periodic
-       competing writes. Stock screenOff/backlightOff still write zero. */
     *(int *)helper=brightness;*(float *)((char *)helper+12)=0.0f;
-    /* The driver retains a nonzero brightness even with the LCD disabled.
-       Only the native screen state establishes that the panel is awake. */
     if(!screen_on(helper))return 0;
     int current=command(0x103,0),ok=current>=0;
     if(current>=0 && current!=brightness)
