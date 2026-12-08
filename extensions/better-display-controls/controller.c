@@ -51,13 +51,13 @@ void display_tick(void) {
             /* Modo manual: 1 = Day (profile 0), 2 = Night (profile 1) */
             profile = display_settings.mode - 1;
         } else {
-            /* Modo Auto: usa o sensor de brilho do carro com histerese (50% / 60%) */
+            /* Modo Auto: usa o sensor de brilho do carro com histerese (30% / 40%) */
             int stock_lvl = display_hardware_stock_level();
             if(stock_lvl >= 0) {
                 if(auto_is_night) {
-                    if(stock_lvl >= 60) auto_is_night = 0;
+                    if(stock_lvl >= 40) auto_is_night = 0;
                 } else {
-                    if(stock_lvl <= 50) auto_is_night = 1;
+                    if(stock_lvl <= 30) auto_is_night = 1;
                 }
                 profile = auto_is_night;
             }
