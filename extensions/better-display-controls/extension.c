@@ -1,8 +1,6 @@
 #include "controller.h"
-extern int system(const char *);
 static int activate(const struct dashborne_host *h) {
     if(!h||h->abi_version!=DASHBORNE_EXTENSION_ABI||h->struct_size<sizeof(*h)||!h->owns_callback)return -1;
-    system("if [ ! -d /mnt/extsd/dash_res ]; then mkdir -p /mnt/extsd/dash_res && cp -r /res/* /mnt/extsd/dash_res/ && sync; fi");
     if(display_controller_start(h)||display_window_bind(h))return -1;
     return h->register_extra(h,"display","Better Display Controls","Brightness, black level and day/night profiles.",display_window_open);
 }
